@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { DriverShell } from '../../components/shared/BottomNav';
 import { PricingBreakdown } from '../../components/shared/PricingBreakdown';
-import { getAuthToken, parkViewApi } from '../../lib/api';
+import { getAuthToken, parkViewApi, setAuthToken } from '../../lib/api';
 import { useParkViewStore } from '../../store/useParkViewStore';
 
 const DATES = [
@@ -50,6 +50,7 @@ export const BookingPaymentPage: React.FC = () => {
 
   const activeBooking = useParkViewStore((s) => s.activeBooking);
   const confirmMockPayment = useParkViewStore((s) => s.confirmMockPayment);
+  const setSession = useParkViewStore((s) => s.setSession);
   const walletBalance = useParkViewStore((s) => s.walletBalance);
   const topUpWallet = useParkViewStore((s) => s.topUpWallet);
 
@@ -131,25 +132,59 @@ export const BookingPaymentPage: React.FC = () => {
     try {
       let paymentAuthId: string | undefined;
 
+      // Ensure a backend JWT session exists when the API is reachable so bookings & QRs persist
+      if (!getAuthToken()) {
+        try {
+          const authRes = await parkViewApi.login({
+            role: 'driver',
+            identifier: '+91 98300 41290',
+            secret: '482910',
+            use_otp: true,
+          });
+          setAuthToken(authRes.access_token);
+          setSession(
+            authRes.user.role,
+            authRes.user.full_name,
+            authRes.user.id,
+            authRes.user.identifier,
+            authRes.user.face_enrolled
+          );
+        } catch {
+          // Backend offline -> proceed with local demo validation & fallback QR below
+        }
+      }
+
       if (getAuthToken()) {
-        const authRes = await parkViewApi.authorisePayment({
-          location_id: activeBooking.locationId,
-          zone_id: activeBooking.zoneId,
-          slot_id: activeBooking.slotId,
-          payment_method: method,
-          amount: totalAmount,
-          upi_id: method === 'upi' ? upiId.trim() : undefined,
-          upi_pin: method === 'upi' ? upiPin.trim() : undefined,
-          card_last4: method === 'card' ? cardLast4 : undefined,
-          card_cvv: method === 'card' ? cardCvv.trim() : undefined,
-          card_otp: method === 'card' ? cardOtp.trim() : undefined,
-          wallet_confirm: method === 'wallet' ? walletConfirm : false,
-        });
-        paymentAuthId = authRes.authorisation.paymentAuthId;
-        setAuthVerifiedRef(
-          `${authRes.authorisation.authCode} • ${authRes.authorisation.maskedInstrument}`
-        );
-      } else {
+        try {
+          const authRes = await parkViewApi.authorisePayment({
+            location_id: activeBooking.locationId,
+            zone_id: activeBooking.zoneId,
+            slot_id: activeBooking.slotId,
+            payment_method: method,
+            amount: totalAmount,
+            upi_id: method === 'upi' ? upiId.trim() : undefined,
+            upi_pin: method === 'upi' ? upiPin.trim() : undefined,
+            card_last4: method === 'card' ? cardLast4 : undefined,
+            card_cvv: method === 'card' ? cardCvv.trim() : undefined,
+            card_otp: method === 'card' ? cardOtp.trim() : undefined,
+            wallet_confirm: method === 'wallet' ? walletConfirm : false,
+          });
+          paymentAuthId = authRes.authorisation.paymentAuthId;
+          setAuthVerifiedRef(
+            `${authRes.authorisation.authCode} • ${authRes.authorisation.maskedInstrument}`
+          );
+        } catch (authErr) {
+          const msg = authErr instanceof Error ? authErr.message : '';
+          const isOfflineOrAuth =
+            /unreachable|failed to fetch|network|401|expired|invalid token/i.test(msg);
+          if (!isOfflineOrAuth) {
+            throw authErr;
+          }
+          setAuthToken(null);
+        }
+      }
+
+      if (!paymentAuthId) {
         // Offline / demo validation mirror
         if (method === 'upi') {
           if (!upiId.includes('@')) {

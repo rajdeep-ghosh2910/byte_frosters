@@ -460,6 +460,10 @@ async def get_standard_booking_qr(
     session: AsyncSession = Depends(get_db_session),
 ) -> Dict[str, Any]:
     std = await session.get(BookingModel, booking_id)
+    if not std:
+        std = await session.scalar(
+            select(BookingModel).where(BookingModel.booking_code == booking_id)
+        )
     if std:
         if not (std.qr_payload or "").startswith(("http://", "https://")):
             std.qr_payload = build_pass_url(std.id, request)

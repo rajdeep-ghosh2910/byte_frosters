@@ -540,3 +540,46 @@ def test_private_parking_network_end_to_end(client: TestClient) -> None:
     assert kpis["activeProperties"] >= 1
     assert kpis["autoCareRevenue"] >= ac_services[0]["price"]
     assert kpis["monthlySubscriptionRevenue"] >= plans[0]["price"]
+
+
+def test_qr_generate_and_booking_code_lookup(client: TestClient) -> None:
+    from app.qr_service import decode_qr_image_b64
+
+    cust_token = _login(client, "driver", "+91 98300 41290")
+    locs = client.get("/api/v1/locations").json()["locations"]
+    quest = next(loc for loc in locs if loc["id"] == "quest-mall")
+    zone = quest["zones"][0]
+    slot = next(s for s in zone["slots"] if s["status"] == "available")
+
+    booking_resp = client.post(
+        "/api/v1/bookings",
+        headers={"Authorization": f"Bearer {cust_token}"},
+        json={
+            "location_id": "quest-mall",
+            "zone_id": zone["id"],
+            "slot_id": slot["id"],
+            "payment_method": "upi",
+            "booking_date": "Today, 28 Nov",
+            "time_slot": "06:00 PM – 2 hrs",
+            "duration_hours": 2,
+            "vehicle_number": "WB-02-AK-9142",
+            "total_amount": 120,
+        },
+    )
+    assert booking_resp.status_code == 200, booking_resp.text
+    booking = booking_resp.json()["booking"]
+
+    # Fetch QR by BMS bookingCode as well as booking ID
+    by_code = client.get(f"/api/v1/bookings/{booking['bookingCode']}/qr")
+    assert by_code.status_code == 200, by_code.text
+    code_data = by_code.json()
+    assert code_data["qrImageDataUrl"].startswith("data:image/png;base64,")
+    assert decode_qr_image_b64(code_data["qrImageDataUrl"]) == code_data["qrPayload"]
+
+    # Stateless /api/qr/generate fallback endpoint
+    payload = f"PARKVIEW:MTICKET:{booking['id']}:quest-mall:{slot['id']}"
+    stateless = client.get(f"/api/qr/generate?payload={payload}")
+    assert stateless.status_code == 200, stateless.text
+    stateless_url = stateless.json()["qrImageDataUrl"]
+    assert stateless_url.startswith("data:image/png;base64,")
+    assert decode_qr_image_b64(stateless_url) == payload

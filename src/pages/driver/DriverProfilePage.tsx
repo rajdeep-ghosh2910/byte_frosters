@@ -52,7 +52,7 @@ export const DriverProfilePage: React.FC = () => {
     <DriverShell>
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
         <h1 className="font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
-          Driver Profile
+          User Profile
         </h1>
 
         <div className="mt-6 rounded-3xl border border-emerald-900/10 bg-white p-6 shadow-xs">
@@ -67,7 +67,7 @@ export const DriverProfilePage: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                <ShieldCheck className="h-4 w-4 text-emerald-700" /> Verified Driver
+                <ShieldCheck className="h-4 w-4 text-emerald-700" /> Verified User
               </span>
               {faceEnrolled && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white">

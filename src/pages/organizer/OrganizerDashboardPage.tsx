@@ -29,6 +29,7 @@ import {
   B2BVenue,
 } from '../../types/parking';
 import { b2bEventsApi } from '../../lib/api';
+import { generateClientQrDataUrl } from '../../lib/qrGenerator';
 import { OrganizerConcertsPanel } from './OrganizerConcertsPanel';
 
 export const ORGANIZER_NAV: PortalNavItem[] = [
@@ -1112,14 +1113,16 @@ export const OrganizerDashboardPage: React.FC = () => {
 
               {/* QR Code Canvas Card */}
               <div className="mt-4 flex flex-col items-center justify-center rounded-2xl bg-white p-4 text-black">
-                <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
-                  {/* Visual QR Code simulation with live cryptographic data */}
-                  <div className="relative flex flex-col items-center">
-                    <QrCode className="h-32 w-32 text-slate-900" />
-                    <span className="font-mono-tabular text-[9px] font-bold tracking-tight text-slate-600">
-                      {inspectPass.qr_payload_nonce}
-                    </span>
-                  </div>
+                <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-2">
+                  <img
+                    src={generateClientQrDataUrl(inspectPass.qr_payload_nonce)}
+                    alt={`Event Pass QR ${inspectPass.qr_payload_nonce}`}
+                    style={{ imageRendering: 'pixelated' }}
+                    className="h-36 w-36 object-contain"
+                  />
+                  <span className="mt-1 font-mono-tabular text-[9px] font-bold tracking-tight text-slate-600">
+                    {inspectPass.qr_payload_nonce}
+                  </span>
                 </div>
                 <div className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-emerald-800">
                   <WifiOff className="h-3 w-3" />

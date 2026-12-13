@@ -46,7 +46,7 @@ interface RoleConfig {
 const ROLES: RoleConfig[] = [
   {
     id: 'driver',
-    title: 'Driver',
+    title: 'User',
     subtitle: 'Find & lock a bay in seconds',
     accentBg: 'bg-emerald-50 dark:bg-emerald-950/60',
     accentText: 'text-emerald-700 dark:text-emerald-300',
@@ -521,21 +521,6 @@ export const LoginPage: React.FC = () => {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <ParkViewLogo size="md" />
           <div className="flex items-center gap-2.5">
-            <span
-              className={`rounded-full border px-3 py-1.5 font-mono-tabular text-xs font-semibold shadow-2xs ${
-                backendOnline === false
-                  ? 'border-amber-400/60 bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
-                  : backendOnline
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200'
-                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-[#111B16] dark:text-slate-300'
-              }`}
-            >
-              {backendOnline === false
-                ? 'API Offline (:8000)'
-                : backendOnline
-                ? 'API Connected'
-                : 'Checking API...'}
-            </span>
             <ThemeToggle />
           </div>
         </header>
@@ -557,7 +542,7 @@ export const LoginPage: React.FC = () => {
               Choose how you use <span className="text-emerald-700 dark:text-emerald-400">ParkView</span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-slate-600 dark:text-slate-300">
-              One spatial parking platform across drivers, pop-up event organizers,
+              One spatial parking platform across users, pop-up event organizers,
               mall facilities, and civic traffic authorities.
             </p>
 

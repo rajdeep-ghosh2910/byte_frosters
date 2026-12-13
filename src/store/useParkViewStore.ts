@@ -953,10 +953,12 @@ export const useParkViewStore = create<ParkViewState>((set, get) => ({
     const totalAmount =
       advanceDetails?.totalAmount ?? durationHours * activeBooking.ratePerHour;
     const bookingCode = `BMS-PV-${Math.floor(100000 + Math.random() * 900000)}`;
+    const qrPayload = `PARKVIEW:MTICKET:${activeBooking.id}:${activeBooking.locationId}:${activeBooking.slotId}`;
 
     const confirmedBooking: ActiveBooking = {
       ...activeBooking,
       bookingCode,
+      qrPayload,
       bookingDate: advanceDetails?.bookingDate ?? 'Today, 28 Nov',
       timeSlot: advanceDetails?.timeSlot ?? '06:00 PM – 08:00 PM',
       durationHours,

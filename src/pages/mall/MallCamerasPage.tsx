@@ -185,7 +185,7 @@ export const MallCamerasPage: React.FC = () => {
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      const response = await fetch('http://127.0.0.1:8000/predict', {
+      const response = await fetch('/predict', {
         method: 'POST',
         body: formData,
       });

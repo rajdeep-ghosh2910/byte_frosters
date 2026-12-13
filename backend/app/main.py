@@ -850,11 +850,17 @@ async def slots_websocket(websocket: WebSocket) -> None:
 # ---------------------------------------------------------------------------
 
 try:
-    import main as ai_ml_module
-    app.add_api_route("/parking-status", ai_ml_module.parking_status, methods=["GET"])
-    app.add_api_route("/predict", ai_ml_module.predict, methods=["POST"])
-    app.add_api_route("/reset-video", ai_ml_module.reset_video, methods=["POST"])
-    print("[ParkView ML] Mounted AI endpoints: /parking-status, /predict, /reset-video")
+    import importlib.util as _importlib_util
+
+    _ai_main_path = Path(__file__).resolve().parents[1] / "main.py"
+    _ai_spec = _importlib_util.spec_from_file_location("parkview_ai_ml", _ai_main_path)
+    if _ai_spec and _ai_spec.loader:
+        ai_ml_module = _importlib_util.module_from_spec(_ai_spec)
+        _ai_spec.loader.exec_module(ai_ml_module)
+        app.add_api_route("/parking-status", ai_ml_module.parking_status, methods=["GET"])
+        app.add_api_route("/predict", ai_ml_module.predict, methods=["POST"])
+        app.add_api_route("/reset-video", ai_ml_module.reset_video, methods=["POST"])
+        print("[ParkView ML] Mounted AI endpoints: /parking-status, /predict, /reset-video")
 except Exception as _ml_err:
     print(f"[ParkView ML] Warning: could not mount ML routes: {_ml_err}")
 

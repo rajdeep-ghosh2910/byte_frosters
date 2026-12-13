@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -19,7 +19,9 @@ import {
 import { DriverShell } from '../../components/shared/BottomNav';
 import { QrLightboxModal } from '../../components/shared/QrLightboxModal';
 import { privateNetworkApi } from '../../lib/privateApi';
+import { generateClientQrDataUrl } from '../../lib/qrGenerator';
 import { useParkViewStore } from '../../store/useParkViewStore';
+import { ActiveBooking } from '../../types/parking';
 
 /**
  * 3e & 3f. BOOKMYSHOW-STYLE DIGITAL M-TICKET PASS & ACTIVE SESSION
@@ -30,8 +32,9 @@ import { useParkViewStore } from '../../store/useParkViewStore';
  *  - Strict No-Cancellation Policy: once booked, ticket cannot be cancelled
  */
 export const HoldCountdownPage: React.FC = () => {
+  const { bookingId: routeBookingId } = useParams<{ bookingId?: string }>();
   const navigate = useNavigate();
-  const activeBooking = useParkViewStore((s) => s.activeBooking);
+  const storeActiveBooking = useParkViewStore((s) => s.activeBooking);
   const locations = useParkViewStore((s) => s.locations);
   const userLocation = useParkViewStore((s) => s.userLocation);
   const markDriverArrived = useParkViewStore((s) => s.markDriverArrived);
@@ -41,6 +44,11 @@ export const HoldCountdownPage: React.FC = () => {
   const cancelAdvanceBooking = useParkViewStore((s) => s.cancelAdvanceBooking);
   const clearActiveBooking = useParkViewStore((s) => s.clearActiveBooking);
   const pushToast = useParkViewStore((s) => s.pushToast);
+
+  const [hydratedBooking, setHydratedBooking] = useState<ActiveBooking | null>(null);
+  const [hydratingBooking, setHydratingBooking] = useState(false);
+
+  const activeBooking = storeActiveBooking ?? hydratedBooking;
 
   const [demoExtraMinutes, setDemoExtraMinutes] = useState(0);
   const [qrExpanded, setQrExpanded] = useState(false);
@@ -57,6 +65,51 @@ export const HoldCountdownPage: React.FC = () => {
   const bookedLoc = locations.find((l) => l.id === activeBooking?.locationId);
 
   useEffect(() => {
+    if (storeActiveBooking || !routeBookingId) {
+      return;
+    }
+    let cancelled = false;
+    setHydratingBooking(true);
+    void privateNetworkApi
+      .getPublicPass(routeBookingId)
+      .then((res) => {
+        if (cancelled) return;
+        const vp = res.venuePass;
+        const matchedLoc = locations.find((l) => l.name === vp.venueName);
+        setHydratedBooking({
+          id: vp.bookingId,
+          locationId: matchedLoc?.id ?? 'quest-mall',
+          locationName: vp.venueName,
+          zoneId: matchedLoc?.zones[0]?.id ?? 'zone-1',
+          zoneLabel: vp.zoneLabel,
+          slotId: vp.slotId,
+          ratePerHour: vp.overtimeRate,
+          minPrepaidAmount: vp.amountPaid,
+          totalAmount: vp.amountPaid,
+          durationHours: vp.durationHours,
+          bookingCode: vp.bookingCode,
+          bookingDate: vp.bookingDate,
+          timeSlot: vp.timeSlot,
+          vehicleNumber: vp.vehicleNumber,
+          qrPayload: vp.qrPayload,
+          paymentMethod: (vp.paymentMethod.toLowerCase() as 'upi' | 'card' | 'wallet') || 'upi',
+          phase: vp.status === 'checked_in' ? 'active' : 'confirmed',
+          createdAt: Date.now(),
+          holdExpiresAt: Date.now() + 15 * 60 * 1000,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setHydratedBooking(null);
+      })
+      .finally(() => {
+        if (!cancelled) setHydratingBooking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storeActiveBooking, routeBookingId, locations]);
+
+  useEffect(() => {
     if (
       !activeBooking ||
       (activeBooking.phase !== 'holding' && activeBooking.phase !== 'confirmed')
@@ -67,9 +120,9 @@ export const HoldCountdownPage: React.FC = () => {
     setEntryQr(null);
     setEntryQrError(null);
 
-    void privateNetworkApi
-      .getStandardBookingQr(activeBooking.id)
-      .then((res) => {
+    const loadQr = async () => {
+      try {
+        const res = await privateNetworkApi.getStandardBookingQr(activeBooking.id);
         if (!cancelled) {
           setEntryQr({
             qrPayload: res.qrPayload,
@@ -77,18 +130,53 @@ export const HoldCountdownPage: React.FC = () => {
             qrImageDataUrl: res.qrImageDataUrl,
           });
         }
-      })
-      .catch((err: unknown) => {
+        return;
+      } catch {
+        // Fall through to stateless backend QR / offline client QR fallback
+      }
+
+      const fallbackPayload =
+        activeBooking.qrPayload ||
+        `PARKVIEW:MTICKET:${activeBooking.id}:${activeBooking.locationId}:${activeBooking.slotId}`;
+      const fallbackPin = activeBooking.id.replace(/^PV-/, '').slice(-6).toUpperCase();
+
+      try {
+        const res = await privateNetworkApi.getQrGenerate(fallbackPayload);
+        if (!cancelled) {
+          setEntryQr({
+            qrPayload: res.payload,
+            bookingPin: fallbackPin,
+            qrImageDataUrl: res.qrImageDataUrl,
+          });
+        }
+        return;
+      } catch {
+        // Fall through to local client-side QR encoder when backend is offline
+      }
+
+      try {
+        const clientQrUrl = generateClientQrDataUrl(fallbackPayload);
+        if (!cancelled) {
+          setEntryQr({
+            qrPayload: fallbackPayload,
+            bookingPin: fallbackPin,
+            qrImageDataUrl: clientQrUrl,
+          });
+        }
+      } catch (err) {
         if (cancelled) return;
         const message =
-          err instanceof Error ? err.message : 'The saved booking QR could not be loaded.';
+          err instanceof Error ? err.message : 'The booking QR could not be generated.';
         setEntryQrError(message);
         pushToast({
           title: 'Parking QR unavailable',
           description: message,
           tone: 'error',
         });
-      });
+      }
+    };
+
+    void loadQr();
     return () => {
       cancelled = true;
     };
@@ -99,9 +187,23 @@ export const HoldCountdownPage: React.FC = () => {
     activeBooking?.locationId,
     activeBooking?.slotId,
     activeBooking?.vehicleNumber,
+    activeBooking?.qrPayload,
     pushToast,
     qrRetry,
   ]);
+
+  if (!activeBooking && hydratingBooking) {
+    return (
+      <DriverShell>
+        <div className="mx-auto max-w-xl px-4 py-16 text-center">
+          <RefreshCw className="mx-auto h-10 w-10 animate-spin text-[#0D9488]" />
+          <p className="mt-4 text-sm font-semibold text-[#4B5262]">
+            Loading your M-Ticket &amp; QR pass...
+          </p>
+        </div>
+      </DriverShell>
+    );
+  }
 
   if (!activeBooking) {
     return (
@@ -176,6 +278,14 @@ export const HoldCountdownPage: React.FC = () => {
   };
 
   const handleDownload = () => {
+    if (entryQr?.qrImageDataUrl) {
+      const link = document.createElement('a');
+      link.href = entryQr.qrImageDataUrl;
+      link.download = `parkview-m-ticket-${bookingCode}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
     pushToast({
       title: 'M-Ticket Downloaded',
       description: `Saved pass for Bay ${activeBooking.slotId} to your downloads.`,

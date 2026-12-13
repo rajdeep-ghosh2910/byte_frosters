@@ -52,11 +52,14 @@ export const MallDashboardPage: React.FC = () => {
 
     const fetchParkingStatus = async () => {
       try {
-        const response = await fetch('http://127.0.0.1:8000/parking-status');
+        const response = await fetch('/parking-status');
         if (!response.ok) {
           throw new Error('Backend returned an error');
         }
         const data: AIParkingStatusResponse = await response.json();
+        if (!Array.isArray(data?.slots)) {
+          throw new Error('Invalid AI prediction payload');
+        }
         if (!cancelled) {
           setAiParkingStatus(data);
         }

@@ -54,11 +54,11 @@ export const DriverShell: React.FC<DriverShellProps> = ({
 
           <div className="mt-3 px-1">
             <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-              Driver
+              User
             </span>
           </div>
 
-          <nav className="mt-5 space-y-1" aria-label="Driver Navigation">
+          <nav className="mt-5 space-y-1" aria-label="User Navigation">
             {DRIVER_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -111,7 +111,7 @@ export const DriverShell: React.FC<DriverShellProps> = ({
           <div className="flex items-center justify-between px-1">
             <div>
               <p className="text-xs font-semibold text-[#111318] dark:text-white">{userName}</p>
-              <p className="text-[11px] text-[#717889] dark:text-slate-400">Driver · Kolkata</p>
+              <p className="text-[11px] text-[#717889] dark:text-slate-400">User · Kolkata</p>
             </div>
             <button
               type="button"
@@ -155,7 +155,7 @@ export const DriverShell: React.FC<DriverShellProps> = ({
       {!hideBottomNav && (
         <nav
           className="fixed inset-x-0 bottom-0 z-40 border-t border-black/8 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-emerald-500/15 dark:bg-[#111B16]/95 lg:hidden"
-          aria-label="Driver Navigation"
+          aria-label="User Navigation"
         >
           <div className="mx-auto flex max-w-md items-center justify-around py-1">
             {DRIVER_NAV.map((item) => (

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
@@ -224,12 +224,12 @@ async def submit_for_approval(
 @router.get("/{concert_id}/analytics")
 async def get_analytics(
     concert_id: str,
-    from_date: date | None = Query(default=None),
-    to_date: date | None = Query(default=None),
-    vehicle_category: str | None = Query(
+    from_date: Optional[date] = Query(default=None),
+    to_date: Optional[date] = Query(default=None),
+    vehicle_category: Optional[str] = Query(
         default=None, pattern="^(two_wheeler|four_wheeler)$"
     ),
-    provider_id: str | None = Query(default=None),
+    provider_id: Optional[str] = Query(default=None),
     user: Dict[str, Any] = Depends(organizer_only),
     session: AsyncSession = Depends(get_db_session),
 ) -> Dict[str, Any]:

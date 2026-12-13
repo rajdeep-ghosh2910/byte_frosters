@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from typing import Any, Callable, Dict, Iterable
+from typing import Any, Callable, Dict, Iterable, Optional
 
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,7 +56,7 @@ async def record_audit_log(
     action: str,
     entity_type: str,
     entity_id: str,
-    details: Dict[str, Any] | None = None,
+    details: Optional[Dict[str, Any]] = None,
 ) -> None:
     session.add(
         PropertyAuditLogModel(

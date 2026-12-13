@@ -29,6 +29,7 @@ import {
 import { getAuthToken, parkViewApi, setAuthToken } from '../../lib/api';
 import { getH3Cell, getH3Distance } from '../../lib/uberH3Algorithm';
 import { PrivateBookingItem, PrivatePropertyItem, privateNetworkApi } from '../../lib/privateApi';
+import { generateClientQrDataUrl } from '../../lib/qrGenerator';
 
 /**
  * 3b. LOCATION DETAIL
@@ -81,7 +82,11 @@ export const LocationDetailPage: React.FC = () => {
         const fb = await privateNetworkApi.getQrGenerate(booking.qrPayload);
         setConfirmedQrUrl(fb.qrImageDataUrl);
       } catch {
-        setConfirmedQrUrl(null);
+        try {
+          setConfirmedQrUrl(generateClientQrDataUrl(booking.qrPayload));
+        } catch {
+          setConfirmedQrUrl(null);
+        }
       }
     }
   };

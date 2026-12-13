@@ -1,6 +1,6 @@
 import asyncio
 import pytest
-from app.db import async_session_factory
+from app.db import async_session_factory, init_db_and_seed
 from app.db_models import ParkingSlotModel
 from app.seed_data import build_initial_locations
 
@@ -8,6 +8,7 @@ from app.seed_data import build_initial_locations
 @pytest.fixture(autouse=True)
 def reset_seed_slots():
     async def _reset():
+        await init_db_and_seed()
         async with async_session_factory() as session:
             for loc in build_initial_locations():
                 for z in loc["zones"]:

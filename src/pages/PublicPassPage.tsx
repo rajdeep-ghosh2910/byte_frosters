@@ -134,7 +134,7 @@ export const PublicPassPage: React.FC = () => {
                 <User className="mt-0.5 h-4 w-4 shrink-0 text-[#0D9488]" />
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#717889]">
-                    Driver / Guest Name
+                    User / Guest Name
                   </p>
                   <p className="text-sm font-extrabold text-[#111318]">{pass.driverName}</p>
                   {pass.driverContact && (
@@ -228,7 +228,7 @@ export const PublicPassPage: React.FC = () => {
                   onClick={() => navigate('/driver')}
                   className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-black/15 py-3 text-xs font-bold text-[#111318] hover:bg-[#F6F5F1]"
                 >
-                  <Ticket className="h-3.5 w-3.5" /> Driver Portal
+                  <Ticket className="h-3.5 w-3.5" /> User Portal
                 </button>
                 <button
                   type="button"

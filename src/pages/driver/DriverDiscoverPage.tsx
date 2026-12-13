@@ -209,7 +209,7 @@ export const DriverDiscoverPage: React.FC = () => {
     setUserLocation({ lat: 22.542, lng: 88.363 }, 'gps');
     pushToast({
       title: 'Simulated 1km Vicinity Active',
-      description: 'Driver in Quest Mall H3 cell (Ring 0). ⚡ Tatkal unlocked!',
+      description: 'User in Quest Mall H3 cell (Ring 0). ⚡ Tatkal unlocked!',
       tone: 'success',
     });
   };
